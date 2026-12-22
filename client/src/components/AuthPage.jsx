@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Eye, EyeOff, MessageCircle, Moon, Sun } from "lucide-react";
+import { Eye, EyeOff, Moon, Sun } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { EmailRequestForm, ResetPasswordForm } from "./RecoveryForms.jsx";
 
@@ -128,9 +128,7 @@ export default function AuthPage({ theme = "light", onToggleTheme }) {
                 {themeToggle}
                 <section className="auth-card">
                     <div className="auth-brand">
-                        <div className="auth-logo">
-                            <MessageCircle size={26} />
-                        </div>
+                        <img className="auth-logo-img" src="/logo.png" alt="" />
                         <h1>LetConnectUs</h1>
                     </div>
                     {verificationStatus === "loading" && (
@@ -179,9 +177,7 @@ export default function AuthPage({ theme = "light", onToggleTheme }) {
                 {themeToggle}
                 <section className="auth-card">
                     <div className="auth-brand">
-                        <div className="auth-logo">
-                            <MessageCircle size={26} />
-                        </div>
+                        <img className="auth-logo-img" src="/logo.png" alt="" />
                         <h1>LetConnectUs</h1>
                     </div>
                     <ResetPasswordForm />
@@ -213,9 +209,7 @@ export default function AuthPage({ theme = "light", onToggleTheme }) {
             {themeToggle}
             <section className="auth-card">
                 <div className="auth-brand">
-                    <div className="auth-logo">
-                        <MessageCircle size={26} />
-                    </div>
+                    <img className="auth-logo-img" src="/logo.png" alt="" />
                     <h1>LetConnectUs</h1>
                     <p>Stay connected. Keep conversations flowing.</p>
                 </div>

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { MessageCircle, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import CallBanner from "./CallBanner.jsx";
 import ChatHeader from "./ChatHeader.jsx";
 import GroupPanel from "./GroupPanel.jsx";
@@ -93,9 +93,7 @@ export default function ChatPanel({
         </>
       ) : (
         <div className="welcome">
-          <div className="welcome-icon">
-            <MessageCircle size={38} />
-          </div>
+          <img className="welcome-logo" src="/logo.png" alt="" />
           <h2>Welcome to LetConnectUs</h2>
           <p>Select a conversation from the sidebar or start a new direct or group chat.</p>
           <button type="button" className="welcome-cta" onClick={onNewChat}>
