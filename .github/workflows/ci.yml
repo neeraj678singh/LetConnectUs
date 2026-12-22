@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: LetConnectUs/server
+        working-directory: server
     services:
       postgres:
         image: postgres:16
@@ -31,7 +31,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: LetConnectUs/server/package-lock.json
+          cache-dependency-path: server/package-lock.json
       - run: npm ci
       - name: Create the database tables
         run: npm run db:migrate
@@ -44,14 +44,14 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: LetConnectUs/client
+        working-directory: client
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: LetConnectUs/client/package-lock.json
+          cache-dependency-path: client/package-lock.json
       - run: npm ci
       - run: npm run lint
       - run: npm test

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { LogOut, MessageCircle, Moon, Phone, Plus, Search, Sun, Video, X } from "lucide-react";
+import { LogOut, Moon, Phone, Plus, Search, Sun, Video, X } from "lucide-react";
 import { formatTime, getInitial } from "../utils/chat.js";
 
 export default function Sidebar({
@@ -16,9 +16,7 @@ export default function Sidebar({
     <aside className={`sidebar ${hidden ? "mobile-hidden" : ""}`}>
       <div className="sidebar-header">
         <div className="brand">
-          <div className="brand-badge">
-            <MessageCircle size={22} />
-          </div>
+          <img className="app-logo" src="/logo.png" alt="" />
           <h2>LetConnectUs</h2>
         </div>
         <div className="sidebar-header-actions">

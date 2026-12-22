@@ -1,0 +1,112 @@
+:root,
+[data-theme="light"] {
+  /* Color Hunt: #8DBCC7 #A4CCD9 #C4E1E6 #EBFFD8 */
+  --bg-app: #ebffd8;
+  --bg-sidebar: #f6fff0;
+  --bg-panel: #e3f2ee;
+  --bg-elevated: #ffffff;
+  --bg-hover: #c4e1e6;
+  --border-color: #c4e1e6;
+  --border-strong: #8dbcc7;
+  --text-main: #123038;
+  --text-muted: #3d5d66;
+  --text-faint: #557179;
+  --primary: #25606e;
+  --primary-hover: #1b4b57;
+  --primary-soft: rgba(141,188,199,0.28);
+  --primary-ring: rgba(37,96,110,0.4);
+  --on-primary: #ffffff;
+  --accent: #a4ccd9;
+  --fill: #8dbcc7;
+  --fill-hover: #a4ccd9;
+  --on-fill: #0e2a32;
+  --bubble-received: #ffffff;
+  --bubble-received-border: #c4e1e6;
+  --dot-pattern: rgba(37,96,110,0.09);
+  --danger: #a32020;
+  --danger-soft: rgba(163,32,32,0.1);
+  --success: #2c6e36;
+  --read-tick: #0a2fb8;
+  --shadow-sm: 0 1px 2px rgba(20,70,80,0.1);
+  --shadow-md: 0 6px 18px -4px rgba(20,70,80,0.2);
+  --shadow-lg: 0 20px 40px -12px rgba(20,70,80,0.35);
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  /* Color Hunt: #635985 #443C68 #393053 #18122B */
+  --bg-app: #18122b;
+  --bg-sidebar: #201937;
+  --bg-panel: #18122b;
+  --bg-elevated: #2b2342;
+  --bg-hover: #393053;
+  --border-color: #393053;
+  --border-strong: #635985;
+  --text-main: #f3f0fb;
+  --text-muted: #cbc4e0;
+  --text-faint: #a299bf;
+  --primary: #c2b6ee;
+  --primary-hover: #d6cdf6;
+  --primary-soft: rgba(99,89,133,0.35);
+  --primary-ring: rgba(194,182,238,0.4);
+  --on-primary: #18122b;
+  --accent: #443c68;
+  --fill: #635985;
+  --fill-hover: #706599;
+  --on-fill: #ffffff;
+  --bubble-received: #393053;
+  --bubble-received-border: #443c68;
+  --dot-pattern: rgba(99,89,133,0.18);
+  --danger: #ff9a9a;
+  --danger-soft: rgba(255,154,154,0.16);
+  --success: #83dc9c;
+  --read-tick: #8ff5e4;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.1);
+  --shadow-md: 0 6px 18px -4px rgba(0,0,0,0.2);
+  --shadow-lg: 0 20px 40px -12px rgba(0,0,0,0.35);
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg-app);
+  color: var(--text-main);
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
