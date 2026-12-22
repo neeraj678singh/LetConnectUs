@@ -21,12 +21,8 @@ export const conversationIdSchema = uuid;
 
 export const paginationSchema = z.object({
     limit: z.coerce.number().int().min(1).max(100).default(50),
-    beforeCreatedAt: z.string().datetime({ offset: true }).optional(),
-    beforeId: uuid.optional(),
-}).refine(
-    (value) => Boolean(value.beforeCreatedAt) === Boolean(value.beforeId),
-    { message: "beforeCreatedAt and beforeId must be provided together" },
-);
+    beforeId: uuid.optional(), // load messages older than this one
+});
 
 export const addMemberSchema = z.object({ userId: uuid }).strict();
 export const memberRoleSchema = z.object({

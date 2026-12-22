@@ -10,13 +10,14 @@ function parseSender(value = "") {
         : { name: "LetConnectUs", email: value.trim() };
 }
 
-export async function sendVerificationEmail({ email, token }) {
+async function sendEmail({ to, subject, path, token, heading, text, action }) {
+    if (env.nodeEnv === "test") return { sent: true, reason: "test" }; // never email from tests
     if (!env.brevoApiKey || !env.emailFrom) {
         throw new Error("BREVO_API_KEY or EMAIL_FROM is not set");
     }
 
-    const verificationUrl = new URL("/verify-email", env.frontendOrigin);
-    verificationUrl.searchParams.set("token", token);
+    const link = new URL(path, env.frontendOrigin);
+    link.searchParams.set("token", token);
 
     const response = await fetch(BREVO_URL, {
         method: "POST",
@@ -28,13 +29,13 @@ export async function sendVerificationEmail({ email, token }) {
         signal: AbortSignal.timeout(10_000),
         body: JSON.stringify({
             sender: parseSender(env.emailFrom),
-            to: [{ email }],
-            subject: "Verify your LetConnectUs account",
+            to: [{ email: to }],
+            subject,
             htmlContent: `
                 <div>
-                    <h2>Welcome to LetConnectUs</h2>
-                    <p>Verify your email address to activate your account.</p>
-                    <p><a href="${verificationUrl.toString()}">Verify email address</a></p>
+                    <h2>${heading}</h2>
+                    <p>${text}</p>
+                    <p><a href="${link.toString()}">${action}</a></p>
                     <p>This link expires in 30 minutes.</p>
                 </div>
             `,
@@ -45,8 +46,32 @@ export async function sendVerificationEmail({ email, token }) {
 
     if (!response.ok) {
         console.error("Brevo rejected the email:", response.status, data.code, data.message);
-        throw new Error("Could not send verification email");
+        throw new Error("Could not send the email");
     }
 
     return { sent: true, reason: "brevo", messageId: data.messageId ?? null };
+}
+
+export function sendVerificationEmail({ email, token }) {
+    return sendEmail({
+        to: email,
+        token,
+        path: "/verify-email",
+        subject: "Verify your LetConnectUs account",
+        heading: "Welcome to LetConnectUs",
+        text: "Verify your email address to activate your account.",
+        action: "Verify email address",
+    });
+}
+
+export function sendPasswordResetEmail({ email, token }) {
+    return sendEmail({
+        to: email,
+        token,
+        path: "/reset-password",
+        subject: "Reset your LetConnectUs password",
+        heading: "Password reset",
+        text: "Choose a new password. If you did not ask for this, ignore this email.",
+        action: "Reset password",
+    });
 }

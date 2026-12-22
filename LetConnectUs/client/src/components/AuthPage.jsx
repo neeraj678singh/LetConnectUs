@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Eye, EyeOff, MessageCircle, Moon, Sun } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
+import { EmailRequestForm, ResetPasswordForm } from "./RecoveryForms.jsx";
 
 export default function AuthPage({ theme = "light", onToggleTheme }) {
     const { authLoading, authError, checkSession, login, register, verifyEmail } = useAuth();
@@ -172,6 +173,23 @@ export default function AuthPage({ theme = "light", onToggleTheme }) {
         );
     }
 
+    if (window.location.pathname === "/reset-password") {
+        return (
+            <main className="auth-page">
+                {themeToggle}
+                <section className="auth-card">
+                    <div className="auth-brand">
+                        <div className="auth-logo">
+                            <MessageCircle size={26} />
+                        </div>
+                        <h1>LetConnectUs</h1>
+                    </div>
+                    <ResetPasswordForm />
+                </section>
+            </main>
+        );
+    }
+
     if (authLoading) {
         return <p className="empty-search">Checking your session...</p>;
     }
@@ -225,7 +243,9 @@ export default function AuthPage({ theme = "light", onToggleTheme }) {
                     </button>
                 </div>
 
-                {mode === "login" ? (
+                {mode === "forgot" || mode === "resend" ? (
+                    <EmailRequestForm key={mode} type={mode} onBack={() => setMode("login")} />
+                ) : mode === "login" ? (
                     <div className="auth-form">
                         <h2>Welcome back</h2>
                         <p>Log in to continue to your conversations.</p>
@@ -272,6 +292,14 @@ export default function AuthPage({ theme = "light", onToggleTheme }) {
                                 {submitting ? "Logging in..." : "Log in"}
                             </button>
                         </form>
+                        <div className="auth-links">
+                            <button type="button" className="link-button" onClick={() => setMode("forgot")}>
+                                Forgot password?
+                            </button>
+                            <button type="button" className="link-button" onClick={() => setMode("resend")}>
+                                Resend verification email
+                            </button>
+                        </div>
                     </div>
                 ) : registerSuccess ? (
                     <div className="auth-form">
@@ -388,6 +416,10 @@ export default function AuthPage({ theme = "light", onToggleTheme }) {
                                     {registerError}
                                 </p>
                             )}
+
+                            <p className="auth-note">
+                                Messages and shared files are deleted automatically after 15 days.
+                            </p>
 
                             <button type="submit" className="auth-submit-btn" disabled={registering}>
                                 {registering ? "Creating account..." : "Create account"}

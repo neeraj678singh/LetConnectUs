@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+import helmet from "helmet";
 
 import errorHandler from "./middleware/errorHandler.js";
 import env from "./config/env.js";
@@ -15,10 +16,18 @@ import {
     establishCsrfContext,
     doubleCsrfProtection,
 } from "./middleware/csrf.middleware.js";
+import { apiLimiter } from "./middleware/rate-limit.js";
 
 const app = express();
 
-app.set("trust proxy", 1);
+app.set("trust proxy", env.trustProxy);
+
+// Security headers. Attachments are loaded by the frontend from another origin.
+app.use(helmet({
+    crossOriginResourcePolicy: {
+        policy: env.cookieSameSite === "none" ? "cross-origin" : "same-site",
+    },
+}));
 
 app.use(cors({
     origin: env.frontendOrigin,
@@ -28,11 +37,17 @@ app.use(cors({
 app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
 
+app.use("/api", apiLimiter);
+// Messages and account data must never be kept by a browser or proxy cache.
+app.use("/api", (req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+});
 app.use("/api", establishCsrfContext);
 app.use("/api", doubleCsrfProtection);
 
 app.use((req, res, next) => {
-    console.log(`${req.method} ${req.url}`);
+    if (env.nodeEnv !== "test") console.log(`${req.method} ${req.path}`);
     next();
 });
 

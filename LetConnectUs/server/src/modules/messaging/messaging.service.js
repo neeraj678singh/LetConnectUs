@@ -1,5 +1,6 @@
 import { pool } from "../../config/database.js";
 import { MessagingError, forbidden, notFound } from "./messaging.errors.js";
+import { encryptContent, safeDecrypt } from "./message-crypto.js";
 import {
     removeUserFromConversationSockets,
     removeUsersFromConversationSockets,
@@ -251,10 +252,15 @@ export async function listConversations(userId) {
          ORDER BY c.updated_at DESC, c.id DESC`,
         [userId],
     );
-    return result.rows;
+    return result.rows.map((row) => ({
+        ...row,
+        last_message_content: row.last_message_content === null
+            ? null
+            : safeDecrypt(row.last_message_content, row.id, row.last_message_sender_id),
+    }));
 }
 
-export async function getConversationMessages(userId, conversationId, { limit = 50, beforeCreatedAt, beforeId } = {}) {
+export async function getConversationMessages(userId, conversationId, { limit = 50, beforeId } = {}) {
     const membership = await pool.query(
         `SELECT 1
          FROM conversation_participants cp
@@ -301,13 +307,20 @@ export async function getConversationMessages(userId, conversationId, { limit = 
          LEFT JOIN message_receipts own
            ON own.message_id = m.id AND own.user_id = $2
          WHERE m.conversation_id = $1
-           AND ($3::timestamptz IS NULL OR (m.created_at, m.id) < ($3::timestamptz, $4::uuid))
+           AND ($3::uuid IS NULL OR (m.created_at, m.id) < (
+                 SELECT b.created_at, b.id FROM messages b
+                 WHERE b.id = $3 AND b.conversation_id = $1
+           ))
          ORDER BY m.created_at DESC, m.id DESC
-         LIMIT $5`,
-        [conversationId, userId, beforeCreatedAt ?? null, beforeId ?? null, limit],
+         LIMIT $4`,
+        // The cursor is looked up in SQL: a JS Date would drop microseconds.
+        [conversationId, userId, beforeId ?? null, limit],
     );
 
-    return result.rows.reverse();
+    return result.rows.reverse().map((row) => ({
+        ...row,
+        content: row.content === null ? null : safeDecrypt(row.content, row.conversation_id, row.sender_id),
+    }));
 }
 
 export async function sendMessage(userId, input) {
@@ -315,6 +328,8 @@ export async function sendMessage(userId, input) {
     assertUuid(input?.conversationId, "conversationId");
     assertUuid(input?.clientMessageId, "clientMessageId");
     const attachment = input?.attachment ?? null;
+    // Only server code can pass messageType (e.g. "call"); sockets and REST never do.
+    const messageType = attachment?.messageType ?? input?.messageType ?? "text";
     if (typeof input?.content !== "string" || (!attachment && !input.content.trim()) || input.content.trim().length > 10000) {
         throw new MessagingError("Message content must contain 1 to 10000 characters", 400, "VALIDATION_ERROR");
     }
@@ -330,7 +345,10 @@ export async function sendMessage(userId, input) {
                  ON CONFLICT (conversation_id, sender_id, client_message_id) DO NOTHING
                  RETURNING id, conversation_id, sender_id, client_message_id,
                            message_type, content, created_at, edited_at, deleted_at`,
-                [input.conversationId, userId, input.clientMessageId, input.content, attachment?.messageType ?? "text"],
+                [
+                    input.conversationId, userId, input.clientMessageId,
+                    encryptContent(input.content, input.conversationId, userId), messageType,
+                ],
             );
 
             let message = inserted.rows[0];
@@ -345,7 +363,8 @@ export async function sendMessage(userId, input) {
                     [input.conversationId, userId, input.clientMessageId],
                 );
                 message = existing.rows[0];
-                if (!message || message.content !== input.content) {
+                const previous = message && safeDecrypt(message.content, message.conversation_id, message.sender_id);
+                if (!message || previous !== input.content) {
                     throw new MessagingError("clientMessageId was already used for different message content", 409, "IDEMPOTENCY_CONFLICT");
                 }
                 duplicate = true;
@@ -380,13 +399,21 @@ export async function sendMessage(userId, input) {
                 [message.id],
             );
 
+            const receipts = await client.query(
+                `SELECT user_id AS "userId", delivered_at AS "deliveredAt", read_at AS "readAt"
+                 FROM message_receipts WHERE message_id = $1`,
+                [message.id],
+            );
+
             return {
                 duplicate,
                 message: {
                     ...message,
+                    content: input.content,
                     sender_username: sender.rows[0].username,
                     sender_display_name: sender.rows[0].display_name,
                     attachment: stored.rows[0] ?? null,
+                    receipts: receipts.rows,
                 },
             };
         });
@@ -482,6 +509,7 @@ export async function markConversationRead(userId, conversationId, messageId) {
             userId,
             throughMessageId: target.id,
             readAt: new Date().toISOString(),
+            messageIds: updated.rows.map((row) => row.message_id),
             updatedReceiptCount: updated.rowCount,
             membershipRole: membership.role,
         };

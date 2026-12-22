@@ -50,12 +50,11 @@ async function runMigrations() {
         for (const file of migrationFiles) {
             const version = file.replace(/\.sql$/, "");
 
-            const alreadyApplied = await client.query(
-                `SELECT 1
-         FROM schema_migrations
-         WHERE version = $1`,
-                [version]
-            );
+            // On an empty database the tracking table does not exist until 000 runs.
+            const tracking = await client.query("SELECT to_regclass('schema_migrations') AS name");
+            const alreadyApplied = tracking.rows[0].name
+                ? await client.query("SELECT 1 FROM schema_migrations WHERE version = $1", [version])
+                : { rowCount: 0 };
 
             if (alreadyApplied.rowCount > 0) {
                 console.log(`Skipping ${version}`);

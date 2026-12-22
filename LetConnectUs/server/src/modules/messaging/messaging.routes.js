@@ -15,6 +15,7 @@ import {
     deleteGroupConversation,
 } from "./messaging.controller.js";
 import { getAttachment, postAttachment } from "../media/media.controller.js";
+import { uploadLimiter } from "../../middleware/rate-limit.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -24,7 +25,7 @@ router.post("/direct", postDirectConversation);
 router.post("/groups", postGroupConversation);
 router.get("/:conversationId/messages", getMessages);
 router.post("/:conversationId/read", postRead);
-router.post("/:conversationId/attachments", postAttachment);
+router.post("/:conversationId/attachments", uploadLimiter, postAttachment);
 router.get("/:conversationId/messages/:messageId/attachment", getAttachment);
 router.patch("/:conversationId", patchGroupName);
 router.post("/:conversationId/members", postGroupMember);

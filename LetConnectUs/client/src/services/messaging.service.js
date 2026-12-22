@@ -24,8 +24,8 @@ export function createGroupConversation(name, memberIds, csrfToken) {
   });
 }
 
-export function getConversationMessages(conversationId, limit = 50) {
-  const query = new URLSearchParams({ limit: String(limit) });
+export function getConversationMessages(conversationId, { beforeId, limit = 50 } = {}) {
+  const query = new URLSearchParams({ limit: String(limit), ...(beforeId && { beforeId }) });
   return apiRequest(`/conversations/${encodeURIComponent(conversationId)}/messages?${query}`, {
     method: "GET",
   });

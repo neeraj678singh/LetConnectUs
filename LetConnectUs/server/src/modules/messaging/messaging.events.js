@@ -23,3 +23,11 @@ export async function notifyConversationUpdated(conversationId, extraUserIds = [
         emitToUser(userId, "conversation_updated", { conversationId });
     }
 }
+
+// Lets senders turn their ticks blue without reloading.
+export async function broadcastRead({ conversationId, userId, messageIds, readAt }) {
+    if (messageIds.length === 0) return;
+    for (const participantId of await getParticipantIds(conversationId)) {
+        emitToUser(participantId, "conversation_read", { conversationId, userId, messageIds, readAt });
+    }
+}

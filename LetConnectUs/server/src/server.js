@@ -1,30 +1,13 @@
-import http from "node:http";
-import { Server } from "socket.io";
 
-import initializeSocket from "./sockets/index.js";
-import app from "./app.js";
+import { createServer } from "./create-server.js";
 import env from "./config/env.js";
+import { redis, subscriber } from "./config/redis.js";
 import { pool, testDatabaseConnection } from "./config/database.js";
+import { startCallMaintenance } from "./sockets/calls.js";
+import { startRetentionJob } from "./modules/retention/retention.service.js";
+import { whenIdle } from "./sockets/call-store.js";
 
-const server = http.createServer(app);
-
-const io = new Server(server, {
-    cors: {
-        origin: env.frontendOrigin,
-        methods: ["GET", "POST"],
-        credentials: true,
-    },
-    // Socket.IO CORS does not by itself enforce the browser WebSocket Origin.
-    allowRequest: (request, callback) => {
-        const origin = request.headers.origin;
-        if (!origin || origin === env.frontendOrigin) {
-            return callback(null, true);
-        }
-        return callback("Origin not allowed", false);
-    },
-});
-
-initializeSocket(io);
+const { server, io } = createServer();
 
 let isShuttingDown = false;
 
@@ -33,19 +16,17 @@ async function gracefulShutdown(signal) {
     isShuttingDown = true;
     console.log(`${signal} received. Starting graceful shutdown...`);
 
-    server.close(async (serverError) => {
-        if (serverError) console.error("HTTP server shutdown error:", serverError);
-
-        try {
-            await new Promise((resolve) => io.close(resolve));
-            await pool.end();
-            console.log("Graceful shutdown completed.");
-            process.exit(serverError ? 1 : 0);
-        } catch (error) {
-            console.error("Shutdown failed:", error);
-            process.exit(1);
-        }
-    });
+    try {
+        await new Promise((resolve) => io.close(resolve)); // also closes the HTTP server
+        await whenIdle(); // let call cleanup from those disconnects finish
+        await Promise.all([redis?.quit(), subscriber?.quit()]);
+        await pool.end();
+        console.log("Graceful shutdown completed.");
+        process.exit(0);
+    } catch (error) {
+        console.error("Shutdown failed:", error);
+        process.exit(1);
+    }
 }
 
 process.on("SIGINT", () => gracefulShutdown("SIGINT"));
@@ -58,6 +39,10 @@ async function startServer() {
             database: database.database,
             user: database.database_user,
         });
+
+        await startCallMaintenance();
+
+        startRetentionJob();
 
         server.listen(env.port, () => {
             console.log(`Server running on port ${env.port}`);

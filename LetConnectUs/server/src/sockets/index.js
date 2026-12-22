@@ -6,9 +6,10 @@ import {
     markMessageDelivered,
     markConversationRead,
 } from "../modules/messaging/messaging.service.js";
-import { registerSocket, unregisterSocket } from "./socket.registry.js";
+import { registerSocket } from "./socket.registry.js";
+import { allowMessage } from "../middleware/rate-limit.js";
 import { registerCallHandlers } from "./calls.js";
-import { broadcastMessage } from "../modules/messaging/messaging.events.js";
+import { broadcastMessage, broadcastRead } from "../modules/messaging/messaging.events.js";
 
 const SESSION_RECHECK_INTERVAL_MS = 30_000;
 
@@ -71,7 +72,6 @@ export default function initializeSocket(io) {
 
     io.on("connection", (socket) => {
         registerSocket(socket);
-        socket.join(roomForUser(socket.data.auth.userId));
 
         // Revalidate every incoming event and periodically while the socket is idle.
         socket.use(async (_packet, next) => {
@@ -146,6 +146,10 @@ export default function initializeSocket(io) {
                     return acknowledge(callback, { ok: false, code: "VALIDATION_ERROR", error: "content is required" });
                 }
 
+                if (!(await allowMessage(socket.data.auth.userId))) {
+                    return acknowledge(callback, { ok: false, code: "RATE_LIMITED", error: "You are sending messages too quickly" });
+                }
+
                 const result = await sendMessage(socket.data.auth.userId, {
                     conversationId,
                     clientMessageId: data.clientMessageId,
@@ -197,7 +201,7 @@ export default function initializeSocket(io) {
                     return acknowledge(callback, { ok: false, code: "JOIN_REQUIRED", error: "Join this conversation first" });
                 }
                 const result = await markConversationRead(socket.data.auth.userId, conversationId, messageId);
-                io.to(roomForConversation(conversationId)).emit("conversation_read", result);
+                await broadcastRead(result);
                 return acknowledge(callback, { ok: true, data: result });
             } catch (error) {
                 return acknowledge(callback, safeSocketError(error));
@@ -206,7 +210,6 @@ export default function initializeSocket(io) {
 
         socket.on("disconnect", () => {
             clearInterval(sessionCheck);
-            unregisterSocket(socket);
         });
     });
 }

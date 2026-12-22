@@ -17,12 +17,6 @@ export async function verifyUserEmail(input) {
 
     const tokenHash = hashToken(validation.data.token);
 
-    console.log("Verification token diagnostics:", {
-        tokenLength: validation.data.token.length,
-        tokenFormatValid: /^[a-f0-9]{64}$/i.test(validation.data.token),
-        hashLength: tokenHash.length,
-    });
-
     try {
         await verifyEmailToken(tokenHash);
 

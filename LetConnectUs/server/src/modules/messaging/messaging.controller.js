@@ -27,7 +27,7 @@ import {
 } from "./messaging.service.js";
 
 import { emitToUser } from "../../sockets/socket.registry.js";
-import { getParticipantIds, notifyConversationUpdated } from "./messaging.events.js";
+import { broadcastRead, getParticipantIds, notifyConversationUpdated } from "./messaging.events.js";
 import { endCallsForConversation, removeFromCalls } from "../../sockets/calls.js";
 
 function parseOrRespond(schema, value, res) {
@@ -198,6 +198,7 @@ export async function postRead(req, res, next) {
             conversationId,
             body.messageId
         );
+        await broadcastRead(result);
 
         return res.json({
             success: true,

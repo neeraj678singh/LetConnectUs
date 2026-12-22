@@ -28,6 +28,7 @@ export function useCall(enabled) {
   const iceServers = useRef([]);
   const busy = useRef(false);
   const earlySignals = useRef([]);
+  const endedCalls = useRef(new Set()); // events about these calls can arrive late: ignore them
 
   const stopRinging = useCallback((callId) => {
     setIncomingCalls((previous) => Object.fromEntries(
@@ -189,14 +190,18 @@ export function useCall(enabled) {
   useEffect(() => {
     if (!enabled) return undefined;
 
-    const remember = (info) => setActiveCalls((previous) => ({ ...previous, [info.conversationId]: info }));
+    const remember = (info) => {
+      if (endedCalls.current.has(info.callId)) return;
+      setActiveCalls((previous) => ({ ...previous, [info.conversationId]: info }));
+    };
 
     async function onConnect() {
       const result = await emitWithAck("call:sync", {});
       if (result?.ok) {
-        setActiveCalls(Object.fromEntries(result.calls.map((item) => [item.conversationId, item])));
+        const live = result.calls.filter((item) => !endedCalls.current.has(item.callId));
+        setActiveCalls(Object.fromEntries(live.map((item) => [item.conversationId, item])));
         setIncomingCalls(Object.fromEntries(
-          result.calls.filter((item) => item.ringing).map((item) => [item.conversationId, toIncoming(item)]),
+          live.filter((item) => item.ringing).map((item) => [item.conversationId, toIncoming(item)]),
         ));
       }
     }
@@ -206,12 +211,14 @@ export function useCall(enabled) {
       setActiveCalls({});
     }
     function onIncoming(info) {
+      if (endedCalls.current.has(info.callId)) return;
       remember(info);
       if (!callRef.current) {
         setIncomingCalls((previous) => ({ ...previous, [info.conversationId]: toIncoming(info) }));
       }
     }
     function onEnded({ callId, conversationId, reason }) {
+      endedCalls.current.add(callId);
       setActiveCalls((previous) => {
         if (previous[conversationId]?.callId !== callId) return previous;
         const next = { ...previous };

@@ -42,6 +42,24 @@ const env = {
     : [{ urls: "stun:stun.l.google.com:19302" }],
   maxCallParticipants: Number(process.env.MAX_CALL_PARTICIPANTS) || 6,
 
+  // Optional short-lived TURN credentials from metered.ca (used instead of ICE_SERVERS).
+  metered: {
+    domain: process.env.METERED_DOMAIN, // e.g. yourapp.metered.live
+    apiKey: process.env.METERED_API_KEY,
+  },
+
+  // Set REDIS_URL to run more than one server instance. Empty = single server.
+  redisUrl: process.env.REDIS_URL,
+
+  // Number of proxies in front of the app (used to find the real client IP).
+  trustProxy: Number(process.env.TRUST_PROXY ?? 1),
+
+  // Messages, files and call entries older than this many days are deleted. Accounts are kept. 0 = keep forever.
+  messageRetentionDays: Number(process.env.MESSAGE_RETENTION_DAYS ?? 15),
+
+  // 32-byte key, base64. Message text is stored encrypted with it (AES-256-GCM).
+  messageEncryptionKey: process.env.MESSAGE_ENCRYPTION_KEY,
+
   // CSRF configuration
   csrfSecret: process.env.CSRF_SECRET,
 };

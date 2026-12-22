@@ -51,3 +51,17 @@ export async function getCurrentUser() {
         method: "GET",
     });
 }
+
+// Signed-out forms: fetch a CSRF token first, then post.
+async function postAnonymous(path, body) {
+    const { data } = await getCsrfToken();
+    return apiRequest(path, {
+        method: "POST",
+        headers: { "X-CSRF-Token": data.csrfToken },
+        body: JSON.stringify(body),
+    });
+}
+
+export const requestPasswordReset = (email) => postAnonymous("/auth/forgot-password", { email });
+export const resendVerificationEmail = (email) => postAnonymous("/auth/resend-verification", { email });
+export const resetPassword = (token, password) => postAnonymous("/auth/reset-password", { token, password });
